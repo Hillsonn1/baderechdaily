@@ -147,6 +147,16 @@ h1, h2, h3, p { margin: 0; }
 .meta span + span::before { content: '·'; margin-inline: 8px; opacity: .6; }
 .ep[hidden], .group[hidden], .sefer[hidden] { display: none; }
 
+/* ---------- Dedications ---------- */
+.dedication { display: flex; align-items: flex-start; gap: 8px; margin-top: 8px; font-size: 14px; line-height: 1.450; color: var(--blue); font-weight: 500; text-wrap: pretty; }
+.dedication svg { width: 16px; height: 16px; flex: none; margin-top: 2px; }
+.dedication.light { margin-top: 16px; padding: 10px 14px; border-radius: 12px; background: rgba(255, 255, 255, .12); color: #fff; font-size: 15px; position: relative; z-index: 1; width: fit-content; max-width: 100%; }
+.dedication.light svg { width: 18px; height: 18px; color: #ffd98a; }
+.sponsor-bar { background: var(--blue-50); border-bottom: 1px solid var(--line); padding-block: 14px; }
+.sponsor-bar .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 24px; text-align: center; }
+.sponsor-bar .dedication { margin: 0; font-size: 15.500px; color: var(--blue-ink); }
+.sponsor-bar .dedication svg { width: 18px; height: 18px; color: var(--blue); }
+
 /* ---------- Quote ---------- */
 .quote { background: var(--blue-ink); color: #fff; padding-block: 64px; position: relative; overflow: hidden; }
 .quote::before { content: '״'; position: absolute; top: -40px; right: 4%; font: 700 300px/1 var(--hebrew); color: rgba(255, 255, 255, .05); }

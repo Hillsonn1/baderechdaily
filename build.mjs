@@ -16,6 +16,11 @@ const decode = (s) => (s || '')
   .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
   .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&nbsp;/g, ' ')
   .replace(/\s+/g, ' ').trim();
+const lines = (s) => (s || '')
+  .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+  .replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+  .replace(/<\/p>|<br\s*\/?>|<\/li>|<\/div>/gi, '\n')
+  .split('\n').map(decode).filter(Boolean).join('\n');
 const tag = (xml, name) => (xml.match(new RegExp(`<${name}[^>]*>([\\s\\S]*?)</${name}>`)) || [])[1] || '';
 
 function durationToMs(v) {
@@ -31,7 +36,7 @@ async function fromFeed(url) {
   const xml = await res.text();
   return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(([, item]) => ({
     title: decode(tag(item, 'title')),
-    description: decode(tag(item, 'description')),
+    description: lines(tag(item, 'description')),
     date: new Date(decode(tag(item, 'pubDate'))).toISOString(),
     durationMs: durationToMs(tag(item, 'itunes:duration')),
     audioUrl: (item.match(/<enclosure[^>]*url="([^"]+)"/) || [])[1]?.replace(/&amp;/g, '&') || '',
@@ -73,6 +78,13 @@ const clock = (ms) => {
 };
 const slugify = (s) => s.toLowerCase().normalize('NFKD').replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 64).replace(/-$/, '');
 
+// A line in the episode description that starts like a dedication is shown on the site.
+const DEDICATION = /^(?:(?:this|today[’']?s) (?:vort|shiur|episode) (?:is|was|has been) )?(?:dedicated|sponsored|l[’']?[ie]lu[iy]|l[’']?zechus|lizchus|l[’']?zecher|l[’']?refuah|lirefuah|in (?:loving )?memory|in honou?r|לעילוי|לע["״]נ|לזכות|לזכר|לרפואת|לרפואה|מוקדש|הוקדש|נתרם|בחסות)/i;
+const findDedication = (desc) =>
+  ((desc || '').split('\n').map((l) => l.trim()).find((l) => DEDICATION.test(l)) || '').slice(0, 220);
+const dedicationHtml = (text, cls = '') =>
+  text ? `<p class="dedication ${cls}" dir="auto">${ICON.flame}<span>${esc(text)}</span></p>` : '';
+
 const episodes = [];
 const usedSlugs = new Set();
 for (const r of [...raw].sort((a, b) => a.date.localeCompare(b.date))) {
@@ -86,6 +98,7 @@ for (const r of [...raw].sort((a, b) => a.date.localeCompare(b.date))) {
   usedSlugs.add(slug);
   episodes.push({
     ...r, title, topic, slug, ymd,
+    dedication: findDedication(r.description),
     id: r.spotifyId || slug,
     day: dayFmt.format(d), longDay: longFmt.format(d),
     year: hebYearFmt.format(d).replace(/\D/g, ''),
@@ -114,6 +127,7 @@ const ICON = {
   arrow: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>',
   spotify: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm4.59 14.42a.62.62 0 0 1-.86.21c-2.35-1.44-5.3-1.76-8.79-.97a.62.62 0 1 1-.28-1.21c3.81-.87 7.08-.5 9.72 1.11.3.18.39.57.21.86Zm1.22-2.72a.78.78 0 0 1-1.07.26c-2.69-1.65-6.79-2.13-9.97-1.17a.78.78 0 1 1-.45-1.49c3.63-1.1 8.15-.57 11.24 1.33.36.22.48.7.25 1.07Zm.11-2.84C14.700 8.940 9.380 8.770 6.300 9.700a.94.94 0 1 1-.54-1.79c3.530-1.070 9.400-.860 13.110 1.340a.94.94 0 0 1-.95 1.610Z"/></svg>',
   whatsapp: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.04 2a9.900 9.900 0 0 0-8.480 15.020L2 22l5.130-1.500A9.900 9.900 0 1 0 12.040 2Zm0 1.800a8.100 8.100 0 1 1-4.130 15.070l-.300-.180-3.040.890.910-2.960-.200-.310A8.100 8.100 0 0 1 12.040 3.800Zm-3.300 3.900c-.180 0-.470.070-.720.340-.250.270-.940.920-.940 2.240s.960 2.600 1.100 2.780c.130.180 1.870 2.980 4.600 4.060 2.280.900 2.740.720 3.230.670.500-.040 1.600-.650 1.820-1.280.230-.630.230-1.170.160-1.280-.070-.110-.250-.180-.520-.320-.270-.130-1.600-.790-1.850-.880-.250-.090-.430-.130-.610.140-.180.270-.700.880-.860 1.060-.160.180-.320.200-.590.070-.270-.140-1.140-.420-2.170-1.340-.800-.720-1.340-1.600-1.500-1.870-.160-.270-.020-.420.120-.550.120-.120.270-.320.400-.470.140-.160.180-.270.270-.450.090-.180.050-.340-.020-.470-.070-.140-.600-1.480-.840-2.020-.220-.520-.440-.450-.610-.460l-.470-.010Z"/></svg>',
+  flame: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c.6 2.6 3.5 4.3 3.5 7.2a3.500 3.500 0 0 1-7 0C8.500 8.400 10.600 6.800 12 3Z"/><path d="M9 14.500h6V21H9z"/></svg>',
   note: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5.500l10-2V16"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/></svg>',
 };
 
@@ -131,6 +145,7 @@ const row = (e, withTopic = false) => `
     <a class="ep-main" href="${e.path}">
       <h3>${esc(e.title)}</h3>
       <p class="meta">${withTopic ? `<span class="tag">${esc(e.topic.label)}</span>` : ''}<span>${esc(e.day)}</span>${e.length ? `<span>${e.length}</span>` : ''}</p>
+      ${dedicationHtml(e.dedication)}
     </a>
     <button class="icon-btn" type="button" data-share aria-label="Share: ${esc(e.title)}">${ICON.share}</button>
   </article>`;
@@ -243,6 +258,7 @@ const homeBody = `
     <article class="feature" ${epAttrs(latest)}>
       <p class="eyebrow"><span class="dot"></span>Latest vort · ${esc(latest.topic.label)}</p>
       <h2><a href="${latest.path}">${esc(latest.title)}</a></h2>
+      ${dedicationHtml(latest.dedication, 'light')}
       <div class="feature-foot">
         ${playBtn(latest, 'big')}
         <div><strong>Listen now</strong><span>${esc(latest.day)}${latest.length ? ` · ${latest.length}` : ''}</span></div>
@@ -252,6 +268,14 @@ const homeBody = `
     </article>` : ''}
   </div>
 </section>
+
+${config.dedication || config.sponsorLink ? `
+<aside class="sponsor-bar" aria-label="Dedication">
+  <div class="wrap">
+    ${config.dedication ? dedicationHtml(config.dedication) : '<p class="dedication"><span>Dedicate a vort in honor or in memory of someone.</span></p>'}
+    ${config.sponsorLink ? `<a class="more" href="${esc(config.sponsorLink)}"${/^https?:/.test(config.sponsorLink) ? ' target="_blank" rel="noopener"' : ''}>Sponsor a vort ${ICON.arrow}</a>` : ''}
+  </div>
+</aside>` : ''}
 
 <section class="wrap section" id="latest">
   <div class="section-head"><h2 class="section-title">Recent vorts</h2><a class="more" href="/archive/">All ${episodes.length} vorts ${ICON.arrow}</a></div>
@@ -314,6 +338,7 @@ const episodeBody = (e) => {
     <article class="feature solo" ${epAttrs(e)}>
       <p class="eyebrow">${esc(e.longDay)}</p>
       <h1>${esc(e.title)}</h1>
+      ${dedicationHtml(e.dedication, 'light')}
       <div class="feature-foot">
         ${playBtn(e, 'big')}
         <div><strong>Listen now</strong><span>${e.length ? `${e.length} · ` : ''}${esc(config.name)}</span></div>
@@ -351,7 +376,7 @@ for (const e of episodes) {
   await writeFile(`${OUT}/vort/${e.slug}/index.html`, page({
     title: `${e.title} · ${e.topic.label} · ${config.name}`,
     ogTitle: e.title,
-    description: `${e.topic.label}: a ${e.length ? `${Math.max(1, Math.round(e.durationMs / 60000))}-minute` : 'short'} vort from ${config.name}. ${e.longDay}.`,
+    description: `${e.topic.label}: a ${e.length ? `${Math.max(1, Math.round(e.durationMs / 60000))}-minute` : 'short'} vort from ${config.name}. ${e.longDay}.${e.dedication ? ` ${e.dedication}` : ''}`,
     path: e.path, body: episodeBody(e),
   }));
 }

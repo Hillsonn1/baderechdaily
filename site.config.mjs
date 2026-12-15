@@ -18,6 +18,17 @@ export default {
     twentyFourSix: 'https://24six.app/app/podcast/artist/3688', // 24six show link
   },
 
+  // DEDICATIONS
+  // For one vort: write the dedication on its own line in the episode description
+  // on Spotify, starting with "Dedicated…", "Sponsored…", "L'iluy nishmas…",
+  // "לעילוי נשמת…", "לזכות…" or "לרפואת…". The site shows it automatically.
+  //
+  // For the whole site (say, a sponsor of the week or month), write it here:
+  dedication: '',
+  // Where people go to sponsor: a web link, or an email as 'mailto:name@example.com'.
+  // Leave empty to hide the "Sponsor a vort" link.
+  sponsorLink: '',
+
   quote: {
     he: 'אם תעסקו בתורה אז לא תצטרכו לפחד לא מן הלסטים ולא מן הטעות בדרך, כי התורה תנחה אתכם ותציל אתכם מכל פחד וטעות.',
     source: 'כלי יקר',
