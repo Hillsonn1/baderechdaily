@@ -25,7 +25,7 @@ export default {
   //
   // For the whole site (say, a sponsor of the week or month), write it here:
   dedication: '',
-  // Zelle number shown in the "Sponsor a vort" section. Leave empty to hide the section.
+  // Zelle number shown on the /dedicate page. Leave empty to remove the page.
   zelle: '8452628815',
 
   quote: {

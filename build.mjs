@@ -198,6 +198,7 @@ const page = ({ title, description, path, body, ogTitle }) => `<!doctype html>
     <nav aria-label="Main">
       <a href="/#latest">Latest</a>
       <a href="/archive/">All vorts</a>
+      ${config.zelle ? '<a href="/dedicate/">Dedicate</a>' : ''}
       <a class="nav-cta" href="/#follow">Follow</a>
     </nav>
   </div>
@@ -211,7 +212,7 @@ const page = ({ title, description, path, body, ogTitle }) => `<!doctype html>
     </div>
     <nav aria-label="Footer">
       <a href="/archive/">All vorts</a>
-      ${config.zelle ? '<a href="/#sponsor">Sponsor a vort</a>' : ''}
+      ${config.zelle ? '<a href="/dedicate/">Dedicate a vort</a>' : ''}
       ${config.links.spotify ? `<a href="${esc(config.links.spotify)}" target="_blank" rel="noopener">Spotify</a>` : ''}
       ${config.links.whatsapp ? `<a href="${esc(config.links.whatsapp)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
       ${config.links.twentyFourSix ? `<a href="${esc(config.links.twentyFourSix)}" target="_blank" rel="noopener">24Six</a>` : ''}
@@ -274,11 +275,11 @@ const homeBody = `
   </div>
 </section>
 
-${config.dedication || config.zelle ? `
+${config.dedication ? `
 <aside class="sponsor-bar" aria-label="Dedication">
   <div class="wrap">
-    ${config.dedication ? dedicationHtml(config.dedication) : '<p class="dedication"><span>Dedicate a vort in honor or in memory of someone.</span></p>'}
-    ${config.zelle ? `<a class="more" href="/#sponsor">Sponsor a vort ${ICON.arrow}</a>` : ''}
+    ${dedicationHtml(config.dedication)}
+    ${config.zelle ? `<a class="more" href="/dedicate/">Dedicate a vort ${ICON.arrow}</a>` : ''}
   </div>
 </aside>` : ''}
 
@@ -297,26 +298,26 @@ ${config.dedication || config.zelle ? `
   </div>
 </section>
 
-${config.zelle ? `
-<section class="wrap section" id="sponsor">
-  <div class="sponsor-card">
-    <div>
-      <h2 class="section-title">Sponsor a vort</h2>
-      <p class="lead">Dedicate a day’s vort in honor or in memory of someone, for a refuah sheleimah, or to mark a simcha.</p>
-    </div>
-    <ol class="steps">
-      <li><span class="step-n">1</span><div><strong>Send by Zelle${config.author ? ` to ${esc(config.author)}` : ''}</strong>
-        <p class="zelle"><a href="tel:+1${esc(config.zelle)}">${esc(zellePretty)}</a><button class="chip-btn" type="button" data-copy="${esc(config.zelle)}">Copy</button></p></div></li>
-      <li><span class="step-n">2</span><div><strong>Write the dedication in the memo</strong>
-        <p>Say in whose honor or memory, or for what occasion, the vort should be dedicated.</p></div></li>
-    </ol>
-  </div>
-</section>` : ''}
-
 <section class="wrap section follow" id="follow">
   <h2 class="section-title">Get the vort every day</h2>
   <p class="lead">Follow wherever you already listen and it will be waiting for you each morning.</p>
   <div class="actions center">${followLinks('lg')}</div>
+</section>`;
+
+const dedicateBody = `
+<section class="page-head">
+  <div class="wrap narrow">
+    <h1>Dedicate a vort</h1>
+    <p class="lead">Dedicate a day’s vort in honor or in memory of someone, for a refuah sheleimah, or to mark a simcha.</p>
+  </div>
+</section>
+<section class="wrap narrow section">
+  <ol class="steps">
+    <li><span class="step-n">1</span><div><strong>Send a Zelle</strong>
+      <p class="zelle"><a href="tel:+1${esc(config.zelle)}">${esc(zellePretty)}</a><button class="chip-btn" type="button" data-copy="${esc(config.zelle)}">Copy</button></p></div></li>
+    <li><span class="step-n">2</span><div><strong>Write the dedication in the memo</strong>
+      <p>Say in whose honor or memory, or for what occasion, the vort should be dedicated.</p></div></li>
+  </ol>
 </section>`;
 
 // Archive: by sefer → parsha, then Yomim Tovim, then anything untagged.
@@ -392,6 +393,12 @@ await writeFile(`${OUT}/index.html`, page({
 await writeFile(`${OUT}/archive/index.html`, page({
   title: `All vorts · ${config.name}`, description: `Every vort from ${config.name}, sorted by parsha.`, path: '/archive/', body: archiveBody,
 }));
+if (config.zelle) {
+  await mkdir(`${OUT}/dedicate`, { recursive: true });
+  await writeFile(`${OUT}/dedicate/index.html`, page({
+    title: `Dedicate a vort · ${config.name}`, description: `Dedicate a vort from ${config.name} in honor or in memory of someone.`, path: '/dedicate/', body: dedicateBody,
+  }));
+}
 for (const e of episodes) {
   await mkdir(`${OUT}/vort/${e.slug}`, { recursive: true });
   await writeFile(`${OUT}/vort/${e.slug}/index.html`, page({
@@ -403,7 +410,7 @@ for (const e of episodes) {
 }
 await writeFile(`${OUT}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${['/', '/archive/', ...episodes.map((e) => e.path)].map((p) => `<url><loc>${config.url}${p}</loc></url>`).join('\n')}
+${['/', '/archive/', ...(config.zelle ? ['/dedicate/'] : []), ...episodes.map((e) => e.path)].map((p) => `<url><loc>${config.url}${p}</loc></url>`).join('\n')}
 </urlset>
 `);
 await writeFile(`${OUT}/robots.txt`, `User-agent: *\nAllow: /\nSitemap: ${config.url}/sitemap.xml\n`);
