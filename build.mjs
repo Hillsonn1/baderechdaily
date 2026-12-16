@@ -247,6 +247,8 @@ const page = ({ title, description, path, body, ogTitle }) => `<!doctype html>
 /* ---------- 4. Pages ---------- */
 
 const latest = episodes[0];
+const descriptionHtml = esc(config.description).replace(/\{he\}/g, '<span lang="he" dir="rtl">').replace(/\{\/he\}/g, '</span>');
+const descriptionText = config.description.replace(/\{\/?he\}/g, '');
 const zellePretty = (config.zelle || '').replace(/^(\d{3})(\d{3})(\d{4})$/, '($1) $2-$3');
 const HOME_GROUPS = 4;
 
@@ -257,7 +259,7 @@ const homeBody = `
     <div class="hero-copy">
       <img class="hero-logo" src="/assets/logo.jpg" alt="${esc(config.nameHe)} – ${esc(config.taglineHe)}" width="624" height="200">
       <h1>A daily vort on the parsha, in about three minutes.</h1>
-      <p class="lead">Something short and real to carry with you on the way${config.author ? `, from ${esc(config.author)}` : ''}. New every day.</p>
+      <p class="lead">${descriptionHtml}</p>
       <div class="actions">${followLinks()}<a class="btn ghost" href="/archive/"><span>Browse all vorts</span>${ICON.arrow}</a></div>
     </div>
     ${latest ? `
@@ -386,7 +388,7 @@ await cp('src/assets', `${OUT}/assets`, { recursive: true });
 await cp('src/styles.css', `${OUT}/styles.css`);
 await cp('src/app.js', `${OUT}/app.js`);
 
-const siteDesc = `${config.name} (${config.nameHe}): a short daily vort on the parsha, about three minutes.`;
+const siteDesc = descriptionText;
 await writeFile(`${OUT}/index.html`, page({
   title: `${config.name} · A daily vort on the parsha`, description: siteDesc, path: '/', body: homeBody,
 }));

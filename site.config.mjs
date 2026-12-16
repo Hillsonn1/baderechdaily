@@ -4,6 +4,9 @@ export default {
   nameHe: 'ובלכתך בדרך',
   taglineHe: 'תלמוד תורה כנגד כולם',
   author: 'Eli Schlesinger',
+  // The short description under the headline on the home page.
+  // Hebrew words go between {he} and {/he} so they display in the right direction.
+  description: 'A short, 3-minute dvar Torah to listen to wherever you are: in the car, waiting on line, at the doctor. You can always be {he}מקיים ובלכתך בדרך{/he}.',
   url: 'https://baderechdaily.com',
   timezone: 'America/New_York',
 

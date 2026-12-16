@@ -104,6 +104,7 @@ h1, h2, h3, p { margin: 0; }
 .hero-logo { width: min(400px, 88%); height: auto; mix-blend-mode: multiply; margin-left: -6px; }
 .hero h1 { font: 600 clamp(32px, 6.200vw, 52px)/1.080 var(--serif); letter-spacing: -.02em; color: var(--blue-ink); margin-top: 18px; text-wrap: balance; }
 .lead { font-size: clamp(16px, 2.200vw, 18px); color: var(--muted); margin-top: 16px; max-width: 46ch; text-wrap: pretty; }
+.lead [lang="he"] { font-size: 1.180em; font-weight: 500; color: var(--blue-ink); }
 .hero .actions { margin-top: 28px; }
 
 .feature {
