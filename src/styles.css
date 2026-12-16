@@ -157,6 +157,16 @@ h1, h2, h3, p { margin: 0; }
 .sponsor-bar .dedication { margin: 0; font-size: 15.500px; color: var(--blue-ink); }
 .sponsor-bar .dedication svg { width: 18px; height: 18px; color: var(--blue); }
 
+.sponsor-card { display: grid; gap: 28px; padding: 28px; border-radius: 26px; background: var(--blue-50); box-shadow: inset 0 0 0 1px var(--blue-100); }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.steps li { display: flex; gap: 14px; padding: 18px; border-radius: 18px; background: #fff; box-shadow: var(--shadow); }
+.steps p { color: var(--muted); font-size: 15px; margin-top: 2px; }
+.step-n { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: var(--blue); color: #fff; font-weight: 600; font-size: 14px; }
+.steps .zelle { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 6px; }
+.zelle a { font: 600 24px/1.200 var(--serif); letter-spacing: -.01em; color: var(--blue-ink); font-variant-numeric: tabular-nums; }
+#sponsor + .section, .quote + #sponsor { padding-top: 56px; }
+#sponsor { padding-bottom: 0; }
+
 /* ---------- Quote ---------- */
 .quote { background: var(--blue-ink); color: #fff; padding-block: 64px; position: relative; overflow: hidden; }
 .quote::before { content: '״'; position: absolute; top: -40px; right: 4%; font: 700 300px/1 var(--hebrew); color: rgba(255, 255, 255, .05); }
@@ -244,6 +254,7 @@ body.has-dock .toast { bottom: 136px; }
   .brand img { height: 44px; }
   .hero-grid { grid-template-columns: 1.050fr .950fr; gap: 56px; padding-block: 72px 88px; align-items: center; }
   .feature { padding: 36px; }
+  .sponsor-card { grid-template-columns: .900fr 1.100fr; gap: 48px; padding: 44px; align-items: center; }
   .section { padding-block: 72px; }
   .ep { padding: 14px 12px; margin-inline: -12px; }
   .ep + .ep::before { left: 12px; right: 12px; }

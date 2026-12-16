@@ -153,6 +153,11 @@
       const ep = document.querySelector('.feature[data-ep]');
       return share(ep ? ep.dataset.title : document.title, location.pathname);
     }
+    const copy = e.target.closest('[data-copy]');
+    if (copy) {
+      return navigator.clipboard.writeText(copy.dataset.copy)
+        .then(() => toast('Number copied'), () => toast(copy.dataset.copy));
+    }
     if (e.target.closest('#dock-close')) closeDock();
   });
 

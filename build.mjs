@@ -1,11 +1,14 @@
 // Builds the whole site into dist/.   Run:  node build.mjs
 import { readFile, writeFile, mkdir, rm, cp } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import config from './site.config.mjs';
 import {
   PARSHIYOS, SEFARIM, GENERAL, topicFromText, topicFromHebcal, stripTopicPrefix,
 } from './lib/parsha.mjs';
 
 const OUT = 'dist';
+// Changes whenever the styles or script change, so browsers never show an old copy.
+const VERSION = createHash('sha1').update(await readFile('src/styles.css')).update(await readFile('src/app.js')).digest('hex').slice(0, 8);
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /* ---------- 1. Load episodes (RSS feed if set, otherwise the saved list) ---------- */
@@ -185,7 +188,7 @@ const page = ({ title, description, path, body, ogTitle }) => `<!doctype html>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700&family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/styles.css?v=${VERSION}">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -208,6 +211,7 @@ const page = ({ title, description, path, body, ogTitle }) => `<!doctype html>
     </div>
     <nav aria-label="Footer">
       <a href="/archive/">All vorts</a>
+      ${config.zelle ? '<a href="/#sponsor">Sponsor a vort</a>' : ''}
       ${config.links.spotify ? `<a href="${esc(config.links.spotify)}" target="_blank" rel="noopener">Spotify</a>` : ''}
       ${config.links.whatsapp ? `<a href="${esc(config.links.whatsapp)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
       ${config.links.twentyFourSix ? `<a href="${esc(config.links.twentyFourSix)}" target="_blank" rel="noopener">24Six</a>` : ''}
@@ -235,13 +239,14 @@ const page = ({ title, description, path, body, ogTitle }) => `<!doctype html>
   </div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="/app.js" defer></script>
+<script src="/app.js?v=${VERSION}" defer></script>
 </body>
 </html>`;
 
 /* ---------- 4. Pages ---------- */
 
 const latest = episodes[0];
+const zellePretty = (config.zelle || '').replace(/^(\d{3})(\d{3})(\d{4})$/, '($1) $2-$3');
 const HOME_GROUPS = 4;
 
 const homeBody = `
@@ -269,11 +274,11 @@ const homeBody = `
   </div>
 </section>
 
-${config.dedication || config.sponsorLink ? `
+${config.dedication || config.zelle ? `
 <aside class="sponsor-bar" aria-label="Dedication">
   <div class="wrap">
     ${config.dedication ? dedicationHtml(config.dedication) : '<p class="dedication"><span>Dedicate a vort in honor or in memory of someone.</span></p>'}
-    ${config.sponsorLink ? `<a class="more" href="${esc(config.sponsorLink)}"${/^https?:/.test(config.sponsorLink) ? ' target="_blank" rel="noopener"' : ''}>Sponsor a vort ${ICON.arrow}</a>` : ''}
+    ${config.zelle ? `<a class="more" href="/#sponsor">Sponsor a vort ${ICON.arrow}</a>` : ''}
   </div>
 </aside>` : ''}
 
@@ -291,6 +296,22 @@ ${config.dedication || config.sponsorLink ? `
     </blockquote>
   </div>
 </section>
+
+${config.zelle ? `
+<section class="wrap section" id="sponsor">
+  <div class="sponsor-card">
+    <div>
+      <h2 class="section-title">Sponsor a vort</h2>
+      <p class="lead">Dedicate a day’s vort in honor or in memory of someone, for a refuah sheleimah, or to mark a simcha.</p>
+    </div>
+    <ol class="steps">
+      <li><span class="step-n">1</span><div><strong>Send by Zelle${config.author ? ` to ${esc(config.author)}` : ''}</strong>
+        <p class="zelle"><a href="tel:+1${esc(config.zelle)}">${esc(zellePretty)}</a><button class="chip-btn" type="button" data-copy="${esc(config.zelle)}">Copy</button></p></div></li>
+      <li><span class="step-n">2</span><div><strong>Write the dedication in the memo</strong>
+        <p>Say in whose honor or memory, or for what occasion, the vort should be dedicated.</p></div></li>
+    </ol>
+  </div>
+</section>` : ''}
 
 <section class="wrap section follow" id="follow">
   <h2 class="section-title">Get the vort every day</h2>

@@ -25,9 +25,8 @@ export default {
   //
   // For the whole site (say, a sponsor of the week or month), write it here:
   dedication: '',
-  // Where people go to sponsor: a web link, or an email as 'mailto:name@example.com'.
-  // Leave empty to hide the "Sponsor a vort" link.
-  sponsorLink: '',
+  // Zelle number shown in the "Sponsor a vort" section. Leave empty to hide the section.
+  zelle: '8452628815',
 
   quote: {
     he: 'אם תעסקו בתורה אז לא תצטרכו לפחד לא מן הלסטים ולא מן הטעות בדרך, כי התורה תנחה אתכם ותציל אתכם מכל פחד וטעות.',
