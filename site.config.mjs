@@ -31,7 +31,7 @@ export default {
   // Zelle number shown on the /dedicate page. Leave empty to remove the page.
   zelle: '8452628815',
   // Stripe Payment Link (https://buy.stripe.com/...). Leave empty to hide the card option.
-  stripe: '',
+  stripe: 'https://buy.stripe.com/bJecN4caj9lTapXbYK8Vi00',
 
   quote: {
     he: 'אם תעסקו בתורה אז לא תצטרכו לפחד לא מן הלסטים ולא מן הטעות בדרך, כי התורה תנחה אתכם ותציל אתכם מכל פחד וטעות.',
