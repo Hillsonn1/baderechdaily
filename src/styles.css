@@ -294,3 +294,11 @@ body.has-dock .toast { bottom: 136px; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition-duration: .01ms !important; animation: none !important; }
 }
+
+/* Dedicate: card payment */
+.pay-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; padding: 22px; border-radius: 18px; background: #fff; box-shadow: inset 0 0 0 1.5px var(--blue-200); }
+.pay-card > div { flex: 1 1 260px; }
+.pay-card p { color: var(--muted); font-size: 15px; margin-top: 2px; }
+.pay-card .btn svg { width: 18px; height: 18px; }
+.or { display: flex; align-items: center; gap: 14px; margin: 22px 0; color: var(--muted); font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--blue-100); }

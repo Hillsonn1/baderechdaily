@@ -2,6 +2,7 @@
 import { readFile, writeFile, mkdir, rm, cp } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import config from './site.config.mjs';
+const canDedicate = Boolean(config.zelle || config.stripe);
 import {
   PARSHIYOS, SEFARIM, GENERAL, topicFromText, topicFromHebcal, stripTopicPrefix,
 } from './lib/parsha.mjs';
@@ -198,7 +199,7 @@ const page = ({ title, description, path, body, ogTitle }) => `<!doctype html>
     <nav aria-label="Main">
       <a href="/#latest">Latest</a>
       <a href="/archive/">All vorts</a>
-      ${config.zelle ? '<a href="/dedicate/">Dedicate</a>' : ''}
+      ${canDedicate ? '<a href="/dedicate/">Dedicate</a>' : ''}
       <a class="nav-cta" href="/#follow">Follow</a>
     </nav>
   </div>
@@ -212,7 +213,7 @@ const page = ({ title, description, path, body, ogTitle }) => `<!doctype html>
     </div>
     <nav aria-label="Footer">
       <a href="/archive/">All vorts</a>
-      ${config.zelle ? '<a href="/dedicate/">Dedicate a vort</a>' : ''}
+      ${canDedicate ? '<a href="/dedicate/">Dedicate a vort</a>' : ''}
       ${config.links.spotify ? `<a href="${esc(config.links.spotify)}" target="_blank" rel="noopener">Spotify</a>` : ''}
       ${config.links.whatsapp ? `<a href="${esc(config.links.whatsapp)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
       ${config.links.twentyFourSix ? `<a href="${esc(config.links.twentyFourSix)}" target="_blank" rel="noopener">24Six</a>` : ''}
@@ -281,7 +282,7 @@ ${config.dedication ? `
 <aside class="sponsor-bar" aria-label="Dedication">
   <div class="wrap">
     ${dedicationHtml(config.dedication)}
-    ${config.zelle ? `<a class="more" href="/dedicate/">Dedicate a vort ${ICON.arrow}</a>` : ''}
+    ${canDedicate ? `<a class="more" href="/dedicate/">Dedicate a vort ${ICON.arrow}</a>` : ''}
   </div>
 </aside>` : ''}
 
@@ -314,12 +315,20 @@ const dedicateBody = `
   </div>
 </section>
 <section class="wrap narrow section">
+  ${config.stripe ? `
+  <div class="pay-card">
+    <div><strong>Pay by card</strong>
+      <p>Secure checkout with Stripe. You’ll be asked there in whose honor or memory, or for what occasion, to dedicate the vort.</p></div>
+    <a class="btn" href="${esc(config.stripe)}" target="_blank" rel="noopener">Dedicate by card ${ICON.arrow}</a>
+  </div>` : ''}
+  ${config.stripe && config.zelle ? '<p class="or"><span>or by Zelle</span></p>' : ''}
+  ${config.zelle ? `
   <ol class="steps">
     <li><span class="step-n">1</span><div><strong>Send a Zelle</strong>
       <p class="zelle"><a href="tel:+1${esc(config.zelle)}">${esc(zellePretty)}</a><button class="chip-btn" type="button" data-copy="${esc(config.zelle)}">Copy</button></p></div></li>
     <li><span class="step-n">2</span><div><strong>Write the dedication in the memo</strong>
       <p>Say in whose honor or memory, or for what occasion, the vort should be dedicated.</p></div></li>
-  </ol>
+  </ol>` : ''}
 </section>`;
 
 // Archive: by sefer → parsha, then Yomim Tovim, then anything untagged.
@@ -395,7 +404,7 @@ await writeFile(`${OUT}/index.html`, page({
 await writeFile(`${OUT}/archive/index.html`, page({
   title: `All vorts · ${config.name}`, description: `Every vort from ${config.name}, sorted by parsha.`, path: '/archive/', body: archiveBody,
 }));
-if (config.zelle) {
+if (canDedicate) {
   await mkdir(`${OUT}/dedicate`, { recursive: true });
   await writeFile(`${OUT}/dedicate/index.html`, page({
     title: `Dedicate a vort · ${config.name}`, description: `Dedicate a vort from ${config.name} in honor or in memory of someone.`, path: '/dedicate/', body: dedicateBody,
@@ -412,7 +421,7 @@ for (const e of episodes) {
 }
 await writeFile(`${OUT}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${['/', '/archive/', ...(config.zelle ? ['/dedicate/'] : []), ...episodes.map((e) => e.path)].map((p) => `<url><loc>${config.url}${p}</loc></url>`).join('\n')}
+${['/', '/archive/', ...(canDedicate ? ['/dedicate/'] : []), ...episodes.map((e) => e.path)].map((p) => `<url><loc>${config.url}${p}</loc></url>`).join('\n')}
 </urlset>
 `);
 await writeFile(`${OUT}/robots.txt`, `User-agent: *\nAllow: /\nSitemap: ${config.url}/sitemap.xml\n`);
