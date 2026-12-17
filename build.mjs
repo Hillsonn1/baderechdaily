@@ -3,6 +3,7 @@ import { readFile, writeFile, mkdir, rm, cp } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import config from './site.config.mjs';
+const pretty = (n) => String(n || '').replace(/^(\d{3})(\d{3})(\d{4})$/, '($1) $2-$3');
 const canDedicate = Boolean(config.zelle || config.stripe);
 import {
   PARSHIYOS, SEFARIM, GENERAL, topicFromText, topicFromHebcal, stripTopicPrefix,
@@ -133,6 +134,7 @@ const ICON = {
   spotify: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm4.59 14.42a.62.62 0 0 1-.86.21c-2.35-1.44-5.3-1.76-8.79-.97a.62.62 0 1 1-.28-1.21c3.81-.87 7.08-.5 9.72 1.11.3.18.39.57.21.86Zm1.22-2.72a.78.78 0 0 1-1.07.26c-2.69-1.65-6.79-2.13-9.97-1.17a.78.78 0 1 1-.45-1.49c3.63-1.1 8.15-.57 11.24 1.33.36.22.48.7.25 1.07Zm.11-2.84C14.700 8.940 9.380 8.770 6.300 9.700a.94.94 0 1 1-.54-1.79c3.530-1.070 9.400-.860 13.110 1.340a.94.94 0 0 1-.95 1.610Z"/></svg>',
   whatsapp: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.04 2a9.900 9.900 0 0 0-8.480 15.020L2 22l5.130-1.500A9.900 9.900 0 1 0 12.040 2Zm0 1.800a8.100 8.100 0 1 1-4.130 15.070l-.300-.180-3.040.890.910-2.960-.200-.310A8.100 8.100 0 0 1 12.040 3.800Zm-3.300 3.900c-.180 0-.470.070-.720.340-.250.270-.940.920-.940 2.240s.960 2.600 1.100 2.780c.130.180 1.870 2.980 4.600 4.060 2.280.900 2.740.720 3.230.670.500-.040 1.600-.650 1.820-1.280.230-.630.230-1.170.160-1.280-.070-.110-.250-.180-.520-.320-.270-.130-1.600-.790-1.850-.880-.250-.090-.430-.130-.610.140-.180.270-.700.880-.860 1.060-.160.180-.320.200-.590.070-.270-.140-1.140-.420-2.170-1.340-.800-.720-1.340-1.600-1.500-1.870-.160-.270-.020-.420.120-.550.120-.120.270-.320.400-.470.140-.160.180-.270.270-.450.090-.180.050-.340-.020-.470-.070-.140-.600-1.480-.840-2.020-.220-.520-.440-.450-.610-.460l-.470-.010Z"/></svg>',
   flame: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c.6 2.6 3.5 4.3 3.5 7.2a3.500 3.500 0 0 1-7 0C8.500 8.400 10.600 6.800 12 3Z"/><path d="M9 14.500h6V21H9z"/></svg>',
+  phone: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/></svg>',
   note: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5.500l10-2V16"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/></svg>',
 };
 
@@ -168,6 +170,7 @@ const followLinks = (cls = '') => [
   config.links.whatsapp && `<a class="btn ${cls}" href="${esc(config.links.whatsapp)}" target="_blank" rel="noopener">${ICON.whatsapp}<span>Join on WhatsApp</span></a>`,
   config.links.spotify && `<a class="btn ${cls}" href="${esc(config.links.spotify)}" target="_blank" rel="noopener">${ICON.spotify}<span>Follow on Spotify</span></a>`,
   config.links.twentyFourSix && `<a class="btn ${cls}" href="${esc(config.links.twentyFourSix)}" target="_blank" rel="noopener">${ICON.note}<span>Listen on 24Six</span></a>`,
+  config.phone && `<a class="btn ${cls}" href="tel:+1${esc(config.phone)}">${ICON.phone}<span>Call ${esc(config.phoneVanity || config.phone)}</span></a>`,
 ].filter(Boolean).join('');
 
 const page = ({ title, description, path, body, ogTitle }) => `<!doctype html>
@@ -306,7 +309,7 @@ ${config.dedication ? `
   <h2 class="section-title">Get the vort every day</h2>
   <p class="lead">Follow wherever you already listen and it will be waiting for you each morning.</p>
   <div class="actions center">${followLinks('lg')}</div>
-  ${config.phone ? `<p class="call-in">Or call in to hear today’s vort: <a href="tel:+1${esc(config.phone)}">${esc(config.phoneVanity || config.phone)}</a>${config.phoneVanity ? ` <span>${esc(config.phone.replace(/^(\d{3})(\d{3})(\d{4})$/, '($1) $2-$3'))}</span>` : ''}</p>` : ''}
+  ${config.phone ? `<p class="call-in">Call in to hear today’s vort, or pick from the past week: <a href="tel:+1${esc(config.phone)}">${esc(pretty(config.phone))}</a></p>` : ''}
 </section>`;
 
 const dedicateBody = `
@@ -421,23 +424,48 @@ for (const e of episodes) {
     path: e.path, body: episodeBody(e),
   }));
 }
-// Phone line: a phone-ready MP3 of the latest vort plus the instructions file a
-// Twilio number reads when someone calls. Needs ffmpeg (installed in the publish workflow).
+// Phone line: a call-in menu for the number in config.phone. Telnyx reads
+// /phone/voice.xml when a call comes in. Everything is plain files:
+//   voice.xml    welcome + "press 1 for today, 2 for past vorts"
+//   pick.xml     sends the caller to key/<digit pressed>.xml
+//   today.xml    plays the latest vort
+//   past.xml     lists recent vorts by date; pastpick.xml -> pastkey/<digit>.xml
+// Needs ffmpeg (installed in the publish workflow) to make phone-ready MP3s.
 {
-  const latest = episodes[0];
+  const PAST = 5;
+  const recent = episodes.filter((e) => e.audioUrl).slice(0, PAST + 1);
   const hasFfmpeg = spawnSync('ffmpeg', ['-version']).status === 0;
-  if (!latest?.audioUrl) console.log('Phone line: skipped (no audio in the feed)');
+  if (!recent.length) console.log('Phone line: skipped (no audio in the feed)');
   else if (!hasFfmpeg) {
     if (process.env.CI) { console.error('Phone line: ffmpeg is missing'); process.exit(1); }
     console.log('Phone line: skipped (ffmpeg not installed on this machine)');
   } else {
-    await mkdir(`${OUT}/phone`, { recursive: true });
-    const file = `${latest.slug}.mp3`;
-    const r = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', latest.audioUrl, '-vn', '-ac', '1', '-ar', '22050', '-b:a', '48k', `${OUT}/phone/${file}`], { encoding: 'utf8' });
-    if (r.status !== 0) { console.error(`Phone line: could not convert the audio. ${r.stderr}`); process.exit(1); }
-    await cp(`${OUT}/phone/${file}`, `${OUT}/phone/today.mp3`);
-    await writeFile(`${OUT}/phone/voice.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<Response>\n  <Play>${config.url}/phone/${file}</Play>\n</Response>\n`);
-    console.log(`Phone line: ${latest.title}`);
+    const P = `${OUT}/phone`;
+    const U = `${config.url}/phone`;
+    await mkdir(`${P}/key`, { recursive: true });
+    await mkdir(`${P}/pastkey`, { recursive: true });
+    for (const e of recent) {
+      const r = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', e.audioUrl, '-vn', '-ac', '1', '-ar', '22050', '-b:a', '48k', `${P}/${e.slug}.mp3`], { encoding: 'utf8' });
+      if (r.status !== 0) { console.error(`Phone line: could not convert "${e.title}". ${r.stderr}`); process.exit(1); }
+    }
+    const [today, ...past] = recent;
+    await cp(`${P}/${today.slug}.mp3`, `${P}/today.mp3`);
+    const xml = (body) => `<?xml version="1.0" encoding="UTF-8"?>\n<Response>\n${body}\n</Response>\n`;
+    const go = (file) => `  <Redirect method="GET">${U}/${file}</Redirect>`;
+    const play = (e) => `  <Play>${U}/${e.slug}.mp3</Play>\n  <Hangup/>`;
+    const spoken = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: config.timezone });
+    const menu = (action, text) => `  <Gather numDigits="1" timeout="6" method="GET" action="${U}/${action}">\n    <Say>${esc(text)}</Say>\n  </Gather>`;
+
+    await writeFile(`${P}/voice.xml`, xml(`${menu('pick.xml', `${config.phoneGreeting || 'Welcome.'} For today's vort, press 1.${past.length ? ' For past vorts, press 2.' : ''}`)}\n${go('today.xml')}`));
+    await writeFile(`${P}/today.xml`, xml(play(today)));
+    await writeFile(`${P}/pick.xml`, xml(go('key/{{Digits}}.xml')));
+    await writeFile(`${P}/pastpick.xml`, xml(go('pastkey/{{Digits}}.xml')));
+    await writeFile(`${P}/past.xml`, xml(`${menu('pastpick.xml', `${past.map((e, i) => `For ${spoken.format(new Date(e.date))}, press ${i + 1}.`).join(' ')} To go back, press 9.`)}\n${go('voice.xml')}`));
+    for (let d = 0; d <= 9; d++) {
+      await writeFile(`${P}/key/${d}.xml`, xml(go(d === 1 ? 'today.xml' : d === 2 && past.length ? 'past.xml' : 'voice.xml')));
+      await writeFile(`${P}/pastkey/${d}.xml`, xml(past[d - 1] ? play(past[d - 1]) : go(d === 9 ? 'voice.xml' : 'past.xml')));
+    }
+    console.log(`Phone line: today "${today.title}", plus ${past.length} past`);
   }
 }
 await writeFile(`${OUT}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>

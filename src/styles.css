@@ -305,6 +305,6 @@ body.has-dock .toast { bottom: 136px; }
 
 /* Call-in line */
 .call-in { margin-top: 26px; color: var(--muted); font-size: 16px; }
-.call-in a { font: 600 22px/1.200 var(--serif); color: var(--blue-ink); white-space: nowrap; margin-left: 4px; }
+.call-in a { font: 600 17px/1.200 var(--sans, inherit); color: var(--blue-ink); white-space: nowrap; margin-left: 4px; }
 .call-in a:hover { color: var(--blue); }
 .call-in span { white-space: nowrap; font-size: 14px; margin-left: 6px; }
