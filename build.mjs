@@ -425,7 +425,7 @@ for (const e of episodes) {
   }));
 }
 // Phone line: Telnyx reads /phone/voice.xml when someone calls the number in
-// config.phone. It waits two seconds, then plays a phone-ready MP3 of the latest vort.
+// config.phone. It waits two seconds, then plays a phone-ready copy of the latest vort.
 // Needs ffmpeg (installed in the publish workflow).
 {
   const latest = episodes.find((e) => e.audioUrl);
@@ -436,10 +436,13 @@ for (const e of episodes) {
     console.log('Phone line: skipped (ffmpeg not installed on this machine)');
   } else {
     await mkdir(`${OUT}/phone`, { recursive: true });
-    const file = `${latest.slug}.mp3`;
-    const r = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', latest.audioUrl, '-vn', '-ac', '1', '-ar', '22050', '-b:a', '48k', `${OUT}/phone/${file}`], { encoding: 'utf8' });
+    // Tuned for a phone line: cut rumble, lift the range that makes speech clear,
+    // even out and raise the volume, and save uncompressed so it is only squeezed once.
+    const file = `${latest.slug}.wav`;
+    const clarity = 'highpass=f=150,equalizer=f=3000:t=q:w=1.2:g=6,acompressor=threshold=-22dB:ratio=3:attack=5:release=150,loudnorm=I=-14:TP=-1.5:LRA=7';
+    const r = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', latest.audioUrl, '-vn', '-af', clarity, '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', `${OUT}/phone/${file}`], { encoding: 'utf8' });
     if (r.status !== 0) { console.error(`Phone line: could not convert the audio. ${r.stderr}`); process.exit(1); }
-    await cp(`${OUT}/phone/${file}`, `${OUT}/phone/today.mp3`);
+    await cp(`${OUT}/phone/${file}`, `${OUT}/phone/today.wav`);
     await writeFile(`${OUT}/phone/voice.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<Response>\n  <Pause length="2"/>\n  <Play>${config.url}/phone/${file}</Play>\n</Response>\n`);
     console.log(`Phone line: ${latest.title}`);
   }
