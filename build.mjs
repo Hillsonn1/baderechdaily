@@ -306,6 +306,7 @@ ${config.dedication ? `
   <h2 class="section-title">Get the vort every day</h2>
   <p class="lead">Follow wherever you already listen and it will be waiting for you each morning.</p>
   <div class="actions center">${followLinks('lg')}</div>
+  ${config.phone ? `<p class="call-in">Or call in to hear today’s vort: <a href="tel:+1${esc(config.phone)}">${esc(config.phoneVanity || config.phone)}</a>${config.phoneVanity ? ` <span>${esc(config.phone.replace(/^(\d{3})(\d{3})(\d{4})$/, '($1) $2-$3'))}</span>` : ''}</p>` : ''}
 </section>`;
 
 const dedicateBody = `

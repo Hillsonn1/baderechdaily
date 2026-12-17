@@ -30,6 +30,9 @@ export default {
   dedication: '',
   // Zelle number shown on the /dedicate page. Leave empty to remove the page.
   zelle: '8452628815',
+  // Call-in line (Telnyx number that plays the latest vort). Leave empty to hide.
+  phone: '8453768678',
+  phoneVanity: '(845) 376-VORT',
   // Stripe Payment Link (https://buy.stripe.com/...). Leave empty to hide the card option.
   stripe: 'https://buy.stripe.com/bJecN4caj9lTapXbYK8Vi00',
 
