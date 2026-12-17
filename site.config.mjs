@@ -33,8 +33,6 @@ export default {
   // Call-in line (Telnyx number that plays the latest vort). Leave empty to hide.
   phone: '8453768678',
   phoneVanity: '(845) 376-VORT',
-  // What the phone line says first. Spelled the way a computer voice should pronounce it.
-  phoneGreeting: 'Welcome to Bah-deh-rekh Daily.',
   // Stripe Payment Link (https://buy.stripe.com/...). Leave empty to hide the card option.
   stripe: 'https://buy.stripe.com/bJecN4caj9lTapXbYK8Vi00',
 

@@ -309,7 +309,7 @@ ${config.dedication ? `
   <h2 class="section-title">Get the vort every day</h2>
   <p class="lead">Follow wherever you already listen and it will be waiting for you each morning.</p>
   <div class="actions center">${followLinks('lg')}</div>
-  ${config.phone ? `<p class="call-in">Call in to hear today’s vort, or pick from the past week: <a href="tel:+1${esc(config.phone)}">${esc(pretty(config.phone))}</a></p>` : ''}
+  ${config.phone ? `<p class="call-in">Call in to hear today’s vort: <a href="tel:+1${esc(config.phone)}">${esc(pretty(config.phone))}</a></p>` : ''}
 </section>`;
 
 const dedicateBody = `
@@ -424,48 +424,24 @@ for (const e of episodes) {
     path: e.path, body: episodeBody(e),
   }));
 }
-// Phone line: a call-in menu for the number in config.phone. Telnyx reads
-// /phone/voice.xml when a call comes in. Everything is plain files:
-//   voice.xml    welcome + "press 1 for today, 2 for past vorts"
-//   pick.xml     sends the caller to key/<digit pressed>.xml
-//   today.xml    plays the latest vort
-//   past.xml     lists recent vorts by date; pastpick.xml -> pastkey/<digit>.xml
-// Needs ffmpeg (installed in the publish workflow) to make phone-ready MP3s.
+// Phone line: Telnyx reads /phone/voice.xml when someone calls the number in
+// config.phone. It waits two seconds, then plays a phone-ready MP3 of the latest vort.
+// Needs ffmpeg (installed in the publish workflow).
 {
-  const PAST = 5;
-  const recent = episodes.filter((e) => e.audioUrl).slice(0, PAST + 1);
+  const latest = episodes.find((e) => e.audioUrl);
   const hasFfmpeg = spawnSync('ffmpeg', ['-version']).status === 0;
-  if (!recent.length) console.log('Phone line: skipped (no audio in the feed)');
+  if (!latest) console.log('Phone line: skipped (no audio in the feed)');
   else if (!hasFfmpeg) {
     if (process.env.CI) { console.error('Phone line: ffmpeg is missing'); process.exit(1); }
     console.log('Phone line: skipped (ffmpeg not installed on this machine)');
   } else {
-    const P = `${OUT}/phone`;
-    const U = `${config.url}/phone`;
-    await mkdir(`${P}/key`, { recursive: true });
-    await mkdir(`${P}/pastkey`, { recursive: true });
-    for (const e of recent) {
-      const r = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', e.audioUrl, '-vn', '-ac', '1', '-ar', '22050', '-b:a', '48k', `${P}/${e.slug}.mp3`], { encoding: 'utf8' });
-      if (r.status !== 0) { console.error(`Phone line: could not convert "${e.title}". ${r.stderr}`); process.exit(1); }
-    }
-    const [today, ...past] = recent;
-    await cp(`${P}/${today.slug}.mp3`, `${P}/today.mp3`);
-    const xml = (body) => `<?xml version="1.0" encoding="UTF-8"?>\n<Response>\n${body}\n</Response>\n`;
-    const go = (file) => `  <Redirect method="GET">${U}/${file}</Redirect>`;
-    const play = (e) => `  <Play>${U}/${e.slug}.mp3</Play>\n  <Hangup/>`;
-    const spoken = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: config.timezone });
-    const menu = (action, text) => `  <Gather numDigits="1" timeout="6" method="GET" action="${U}/${action}">\n    <Say>${esc(text)}</Say>\n  </Gather>`;
-
-    await writeFile(`${P}/voice.xml`, xml(`${menu('pick.xml', `${config.phoneGreeting || 'Welcome.'} For today's vort, press 1.${past.length ? ' For past vorts, press 2.' : ''}`)}\n${go('today.xml')}`));
-    await writeFile(`${P}/today.xml`, xml(play(today)));
-    await writeFile(`${P}/pick.xml`, xml(go('key/{{Digits}}.xml')));
-    await writeFile(`${P}/pastpick.xml`, xml(go('pastkey/{{Digits}}.xml')));
-    await writeFile(`${P}/past.xml`, xml(`${menu('pastpick.xml', `${past.map((e, i) => `For ${spoken.format(new Date(e.date))}, press ${i + 1}.`).join(' ')} To go back, press 9.`)}\n${go('voice.xml')}`));
-    for (let d = 0; d <= 9; d++) {
-      await writeFile(`${P}/key/${d}.xml`, xml(go(d === 1 ? 'today.xml' : d === 2 && past.length ? 'past.xml' : 'voice.xml')));
-      await writeFile(`${P}/pastkey/${d}.xml`, xml(past[d - 1] ? play(past[d - 1]) : go(d === 9 ? 'voice.xml' : 'past.xml')));
-    }
-    console.log(`Phone line: today "${today.title}", plus ${past.length} past`);
+    await mkdir(`${OUT}/phone`, { recursive: true });
+    const file = `${latest.slug}.mp3`;
+    const r = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', latest.audioUrl, '-vn', '-ac', '1', '-ar', '22050', '-b:a', '48k', `${OUT}/phone/${file}`], { encoding: 'utf8' });
+    if (r.status !== 0) { console.error(`Phone line: could not convert the audio. ${r.stderr}`); process.exit(1); }
+    await cp(`${OUT}/phone/${file}`, `${OUT}/phone/today.mp3`);
+    await writeFile(`${OUT}/phone/voice.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<Response>\n  <Pause length="2"/>\n  <Play>${config.url}/phone/${file}</Play>\n</Response>\n`);
+    console.log(`Phone line: ${latest.title}`);
   }
 }
 await writeFile(`${OUT}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>
