@@ -1,6 +1,7 @@
 // Builds the whole site into dist/.   Run:  node build.mjs
 import { readFile, writeFile, mkdir, rm, cp } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
 import config from './site.config.mjs';
 const canDedicate = Boolean(config.zelle || config.stripe);
 import {
@@ -418,6 +419,25 @@ for (const e of episodes) {
     description: `${e.topic.label}: a ${e.length ? `${Math.max(1, Math.round(e.durationMs / 60000))}-minute` : 'short'} vort from ${config.name}. ${e.longDay}.${e.dedication ? ` ${e.dedication}` : ''}`,
     path: e.path, body: episodeBody(e),
   }));
+}
+// Phone line: a phone-ready MP3 of the latest vort plus the instructions file a
+// Twilio number reads when someone calls. Needs ffmpeg (installed in the publish workflow).
+{
+  const latest = episodes[0];
+  const hasFfmpeg = spawnSync('ffmpeg', ['-version']).status === 0;
+  if (!latest?.audioUrl) console.log('Phone line: skipped (no audio in the feed)');
+  else if (!hasFfmpeg) {
+    if (process.env.CI) { console.error('Phone line: ffmpeg is missing'); process.exit(1); }
+    console.log('Phone line: skipped (ffmpeg not installed on this machine)');
+  } else {
+    await mkdir(`${OUT}/phone`, { recursive: true });
+    const file = `${latest.slug}.mp3`;
+    const r = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', latest.audioUrl, '-vn', '-ac', '1', '-ar', '22050', '-b:a', '48k', `${OUT}/phone/${file}`], { encoding: 'utf8' });
+    if (r.status !== 0) { console.error(`Phone line: could not convert the audio. ${r.stderr}`); process.exit(1); }
+    await cp(`${OUT}/phone/${file}`, `${OUT}/phone/today.mp3`);
+    await writeFile(`${OUT}/phone/voice.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<Response>\n  <Play>${config.url}/phone/${file}</Play>\n</Response>\n`);
+    console.log(`Phone line: ${latest.title}`);
+  }
 }
 await writeFile(`${OUT}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
