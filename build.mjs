@@ -86,6 +86,13 @@ const slugify = (s) => s.toLowerCase().normalize('NFKD').replace(/['’]/g, '').
 
 // A line in the episode description that starts like a dedication is shown on the site.
 const DEDICATION = /^(?:(?:this|today[’']?s) (?:vort|shiur|episode) (?:is|was|has been) )?(?:dedicated|sponsored|l[’']?[ie]lu[iy]|l[’']?zechus|lizchus|l[’']?zecher|l[’']?refuah|lirefuah|in (?:loving )?memory|in honou?r|לעילוי|לע["״]נ|לזכות|לזכר|לרפואת|לרפואה|מוקדש|הוקדש|נתרם|בחסות)/i;
+// dedications.txt: "YYYY-MM-DD: text" lines, matched to the day a vort was posted.
+// A line there takes priority over one found in the episode description.
+const datedDedications = new Map(
+  (await readFile('dedications.txt', 'utf8').catch(() => '')).split('\n')
+    .map((l) => l.trim().match(/^(\d{4}-\d{2}-\d{2})\s*[:\-–]\s*(.+)$/))
+    .filter(Boolean).map((m) => [m[1], m[2].trim().slice(0, 220)]),
+);
 const findDedication = (desc) =>
   ((desc || '').split('\n').map((l) => l.trim()).find((l) => DEDICATION.test(l)) || '').slice(0, 220);
 const dedicationHtml = (text, cls = '') =>
@@ -104,7 +111,7 @@ for (const r of [...raw].sort((a, b) => a.date.localeCompare(b.date))) {
   usedSlugs.add(slug);
   episodes.push({
     ...r, title, topic, slug, ymd,
-    dedication: findDedication(r.description),
+    dedication: datedDedications.get(ymd) || findDedication(r.description),
     id: r.spotifyId || slug,
     day: dayFmt.format(d), longDay: longFmt.format(d),
     year: hebYearFmt.format(d).replace(/\D/g, ''),
@@ -190,6 +197,11 @@ const page = ({ title, description, path, body, ogTitle }) => `<!doctype html>
 <meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="apple-touch-icon" href="/assets/icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Baderech">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700&family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -452,6 +464,12 @@ await writeFile(`${OUT}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>
 ${['/', '/archive/', ...(canDedicate ? ['/dedicate/'] : []), ...episodes.map((e) => e.path)].map((p) => `<url><loc>${config.url}${p}</loc></url>`).join('\n')}
 </urlset>
 `);
+// Lets phones install the site to the home screen as an app.
+await writeFile(`${OUT}/site.webmanifest`, JSON.stringify({
+  name: config.name, short_name: 'Baderech', description: siteDesc,
+  start_url: '/', scope: '/', display: 'standalone', background_color: '#ffffff', theme_color: '#ffffff',
+  icons: [192, 512].map((n) => ({ src: `/assets/icon-${n}.png`, sizes: `${n}x${n}`, type: 'image/png', purpose: 'any' })),
+}, null, 2));
 await writeFile(`${OUT}/robots.txt`, `User-agent: *\nAllow: /\nSitemap: ${config.url}/sitemap.xml\n`);
 
 console.log(`Built ${episodes.length} vorts in ${groups.length} groups → ${OUT}/`);

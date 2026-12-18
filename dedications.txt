@@ -1,0 +1,5 @@
+# Dedications, one per line: the date the vort is posted, a colon, then the text.
+# The text appears with that day's vort on the home page, in the list, and on its own page.
+# Lines starting with # are ignored. Example:
+#
+# 2026-12-25: Dedicated l'iluy nishmas Ploni ben Ploni
